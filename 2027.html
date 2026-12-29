@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="2027"><title>2027</title>
+<style>
+*{box-sizing:border-box}body{--bg:#f6f6ef;--card:#fffefa;--ink:#173b36;--dim:#596d67;--soft:#e3eee6;--line:#dce4db;--a:#226453;background:var(--bg);color:var(--ink);margin:auto;max-width:570px;padding:calc(12px + env(safe-area-inset-top)) 17px calc(38px + env(safe-area-inset-bottom));font:16px/1.45 system-ui;overflow-wrap:anywhere}
+body.dark{color-scheme:dark;--bg:#101d1b;--ink:#eef6ee;--card:#192c29;--dim:#b0c4bc;--soft:#28443d;--line:#314540;--a:#94dbbb}
+button,input,textarea,select{font:inherit;color:inherit;min-width:0;border:0;background:none;border-radius:13px;min-height:44px;padding:9px;touch-action:manipulation}button,summary{cursor:pointer}button:active{opacity:.65}button{font-weight:550}input,textarea,select{display:block;width:100%;border:1px solid var(--line);background:var(--card);margin:7px 0 12px;padding:12px}textarea{min-height:120px;resize:vertical}input[type=checkbox]{width:23px;height:23px;min-height:0;flex:none;margin:0;accent-color:#26725c}
+header,.row,label,.tile{display:flex;align-items:center;gap:10px}header,.row{justify-content:space-between}header{margin-bottom:12px}header button,.soft,.badge{background:var(--soft);color:var(--a)}.brand{font: bold 26px Georgia;margin-right:auto;letter-spacing:-1px;padding:0;background:none;color:inherit}
+h1,h2{font:normal 33px/1.15 Georgia;margin:18px 0 12px}h2{font-size:24px}small,p,summary{color:var(--dim);font-size:14px}small{display:block}p{margin:8px 0 14px}.cap{font:bold 11px system-ui;letter-spacing:1.7px;text-transform:uppercase;color:var(--dim);margin:22px 0 10px}
+.hero{background:#124a43;color:white;position:relative;border-radius:24px;overflow:hidden;padding:21px 18px;isolation:isolate}.hero svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.hero h1{margin:7px 0 30px}.hero small{color:#e3f3ec;font-size:13px}.hero button{background:#ffffff20;color:white;font-size:22px;width:44px}
+.tile,section,details{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:10px 0;width:100%;text-align:left}.tile{gap:13px;min-height:82px}.tile small{font-weight:400;margin-top:3px;font-size:13px}.tile b{margin-left:auto;font-size:22px;color:var(--dim);font-weight:400}.badge{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;flex:none}.tile:nth-of-type(2) .badge{background:#e5ecfa;color:#415e90}.tile:nth-of-type(3) .badge{background:#f9eacf;color:#976428}.tile:nth-of-type(4) .badge{background:#eee6fa;color:#78589a}
+label{min-height:52px;flex:1;padding:7px 0;min-width:0}label+label,.item+.item{border-top:1px solid var(--line)}label:has(:checked){color:var(--dim)}.primary{background:#21624f;color:white;width:100%;padding:13px}.grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:2px}.grid button{padding:0;font-size:14px;position:relative}.marked:after{content:"";position:absolute;bottom:3px;left:46%;background:currentColor;width:5px;height:5px;border-radius:50%}.chosen{background:#246550;color:white}summary{padding:6px}#warn{background:#ffdeba;color:#532300;position:sticky;top:0;z-index:3}svg{vertical-align:middle}.item button{font-size:14px;color:var(--a)}.item span{min-width:0}button:disabled{opacity:.5}
+textarea[aria-label="Workspace"]{min-height:42vh;line-height:1.6}
+.finish{justify-content:flex-end;flex:0 0 auto;padding:10px}.item label{justify-content:space-between}.item span{flex:1}.item small{margin-top:4px}
+.remaining{display:inline-block;background:var(--soft);color:var(--a);padding:5px 10px;border-radius:12px;font-size:14px;font-weight:600}
+.late{background:#ffe6d9;color:#893b1f}.goal label{justify-content:space-between;font-weight:600;align-items:center}.goal span{min-width:0}.goal small{margin-bottom:9px}.goal button{color:var(--a)}.goal:target{border-color:var(--a)}#goalMessage{margin:5px 0}
+</style>
+<body><div id="warn" role="alert"></div><header></header><main></main>
+<script>
+const $=s=>document.querySelector(s),key='niyyah-v1',main=$('main')
+const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),now=()=>iso(new Date()),date=s=>new Date(s+'T12:00:00'),shift=(s,n)=>{let d=date(s);d.setDate(d.getDate()+n);return iso(d)},fmt=(s,opts={day:'numeric',month:'short',year:'numeric'})=>date(s).toLocaleDateString('en-GB',opts)
+let db={v:1,days:{},goals:[],vision:{},dark:matchMedia('(prefers-color-scheme:dark)').matches},day=now(),month=day.slice(0,7)+'-01',page=0,edit=-1,blocked=false,last=day
+try{db=JSON.parse(localStorage.getItem(key))||db}catch{blocked=true;$('#warn').textContent='Storage unavailable. Changes will not persist.'}
+const prayers=['Fajr','Dhuhr','Asr','Maghrib','Isha','Istighfar','Sunnah before Fajr','Sunnah before sleep','Qur’an'],titles=['My day','Faith','Daily plan','Goals','2027 & beyond','Calendar','Evening review']
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const record=()=>db.days[day]||{checks:{},tasks:[]}
+function save(){try{if(blocked)throw Error();localStorage.setItem(key,JSON.stringify(db));$('#warn').textContent=''}catch{$('#warn').textContent='Unable to save. Export a backup before leaving.'}}
+function change(fn,draw=true){let d=record();fn(d);db.days[day]=d;save();if(draw)render()}
+function go(p){page=p;edit=-1;if(p===5)month=day.slice(0,7)+'-01';render();scrollTo(0,0)}
+function pick(s,p=0){day=s;go(p)}
+function move(n){let d=date(month);d.setMonth(d.getMonth()+n);month=iso(d);render()}
+const paths=['M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12ZM17 3v6m-3-3h6','M8 5H5v16h14V5h-3M9 3h6v4H9ZM9 14l2 2 5-5','M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5M12 12l9-9m-4 0v4h4','M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0M12 3v4M3 8l3 2m15-2-3 2','M3 5h18v16H3ZM3 10h18M8 3v4m8-4v4','M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1']
+const icon=i=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>'
+function note(k,title,hint,global=false){return '<div class="cap">'+title+'</div><textarea aria-label="'+title+'" placeholder="'+hint+'" oninput="writeNote(\''+k+'\',this.value,'+global+')">'+esc((global?db.vision:record())[k])+'</textarea>'}
+function tomorrow(v){
+let next=shift(day,1),r=db.days[next]??={checks:{},tasks:[]};r.plan=v;save()
+}
+function complete(v){change(d=>{d.planDone=v;d.closed=false})}
+function writeNote(k,v,g){if(g){db.vision[k]=v;save()}else change(d=>d[k]=v,false)}
+function checks(arr,start=0){return '<section>'+arr.map((s,i)=>'<label><input type="checkbox" '+(record().checks[i+start]?'checked':'')+' onchange="tick('+(i+start)+',this.checked)">'+s+'</label>').join('')+'</section>'}
+function tick(i,v){change(d=>{d.checks[i]=v;d.closed=false})}
+function count(a){return a.filter(x=>x.done).length+' / '+a.length}
+function mutate(fn){fn(db.goals);save();render()}
+function removeItem(i){if(confirm('Delete this item?')){edit=-1;mutate(a=>a.splice(i,1))}}
+function remaining(g,today=now()){
+ if(g.done)return '✓ Completed'
+ if(!g.due)return 'No deadline'
+ const days=Math.round((Date.parse(g.due)-Date.parse(today))/86400000)
+ if(days===0)return 'Due today'
+ return Math.abs(days)+(Math.abs(days)===1?' day':' days')+(days>0?' left':' overdue')
+}
+function goalCards(){
+ return db.goals.length?db.goals.map((g,i)=>`<section id="card-${i}" class="goal">
+ <label><span>${esc(g.text)}</span><input type="checkbox" ${g.done?'checked':''} onchange="mutate(a=>a[${i}].done=this.checked)"></label>
+ <small>${esc(g.kind)}${g.start?' · '+fmt(g.start):''}${g.due?' → '+fmt(g.due):''}</small>
+ <div class="row"><span class="remaining ${!g.done&&g.due&&g.due<now()?'late':''}">${remaining(g)}</span>
+ <button type="button" onclick="edit=${i};render();scrollTo(0,0)">Edit</button></div></section>`).join(''):'<p>No goals yet. Add one above.</p>'
+}
+function goalPanel(){
+ const x=db.goals[edit]
+ return `<section id="goalEditor">
+ <input id="goalText" aria-label="Goal" maxlength="500" placeholder="What do I want to achieve?" value="${esc(x?.text)}" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();saveGoal()}">
+ <select aria-label="Timeline" id="goalKind" onchange="$('#goalDue').value=this.value==='7 days'?shift(day,7):''"><option>7 days</option><option ${x?.kind==='Long term'?'selected':''}>Long term</option></select>
+ <small>Deadline · optional</small><input aria-label="Deadline" id="goalDue" type="date" value="${esc(x?x.due:shift(day,7))}">
+ <div role="alert" id="goalMessage"></div>
+ <button type="button" class="primary" onclick="saveGoal()">${x?'Save changes':'Add goal'}</button>
+ ${x?'<button onclick="edit=-1;render()">Cancel</button><button onclick="removeItem(edit)">Delete</button>':''}</section>
+ <div class="cap">My goals · ${db.goals.length}</div><div id="goalCards" aria-live="polite">${goalCards()}</div>`
+}
+function saveGoal(){
+ const text=$('#goalText').value.trim(),kind=$('#goalKind').value,due=$('#goalDue').value
+ if(!text){$('#goalMessage').textContent='Enter a goal first.';$('#goalText').focus();return}
+ if($('#goalDue').validity?.badInput){$('#goalMessage').textContent='Choose a valid deadline.';return}
+ const i=edit,old=db.goals[i],g={text,kind,due,start:old?.start||day,done:old?.done||false}
+ edit=-1
+ mutate(a=>{if(i<0)a.unshift(g);else a[i]=g})
+ $('#card-'+Math.max(i,0))?.scrollIntoView?.({block:'nearest'})
+}
+function calendar(){
+let d=date(month),html='<div class="row"><button onclick="move(-1)">‹</button><b>'+fmt(month,{month:'long',year:'numeric'})+'</b><button onclick="move(1)">›</button></div><section class="grid">'+[...'MTWTFSS'].map(x=>'<small>'+x+'</small>').join('')+'<i></i>'.repeat((d.getDay()+6)%7)
+for(let i=month;i.slice(0,7)===month.slice(0,7);i=shift(i,1))html+=`<button class="${i===day?'chosen':i===now()?'soft':''} ${db.days[i]?'marked':''}" onclick="pick('${i}')">${date(i).getDate()}${db.days[i]?.closed?'✓':''}</button>`
+return html+'</section><small>• Saved entry　 ✓ Day reviewed</small><button onclick="pick(now())">Go to today</button>'
+}
+function render(){
+document.body.classList.toggle('dark',db.dark)
+$('header').innerHTML=`<button class="brand" onclick="go(0)">${page?'‹ ':''}2027</button><button aria-label="Calendar" onclick="go(5)">${icon(4)}</button><button aria-label="Toggle theme" onclick="db.dark=!db.dark;save();document.body.classList.toggle('dark',db.dark);this.innerHTML=icon(db.dark?5:0)">${icon(db.dark?5:0)}</button>`
+let d=record(),n=Object.keys(d.checks).filter(i=>+i<9&&d.checks[i]).length,sub=[n+' / 9 · Salah, Sunnah & remembrance',d.planDone?'✓ Plan completed':d.plan||d.notes?'Plan in progress':'Morning plan & workspace',db.goals.length?count(db.goals)+' goals reached':'Next 7 days & long term','My vision for life and work']
+let h=page?'<h1>'+titles[page]+'</h1>':''
+if([1,2,6].includes(page))h+=`<div class="row"><button aria-label="Previous day" onclick="pick(shift(day,-1),page)">‹</button><button onclick="go(5)">${fmt(day)}</button><button aria-label="Next day" onclick="pick(shift(day,1),page)">›</button></div>`
+if(!page)h=`<div class="hero"><svg viewBox="0 0 400 165" preserveAspectRatio="xMaxYMid slice"><defs><linearGradient id="sky" x2="1" y2=".4"><stop stop-color="#103f3b"/><stop offset=".58" stop-color="#25605a"/><stop offset="1" stop-color="#83aba0"/></linearGradient></defs><path fill="url(#sky)" d="M0 0H400V165H0Z"/><circle cx="335" cy="48" r="25" fill="#ffe1a3"/><path fill="#578d7c" d="M100 165Q250 64 300 85T400 54V165"/><path fill="#346e60" d="M0 108Q130 55 270 113T400 90V165H0"/><path fill="#14493f" d="M0 104Q129 153 239 116T400 106V165H0"/><path fill="#0d3935" d="M0 138Q170 101 271 141T400 129V165H0"/></svg><small>${day===now()?'TODAY':date(day).toLocaleDateString('en',{weekday:'long'}).toUpperCase()} · ${fmt(day)}</small><h1>${date(day).toLocaleDateString('en',{weekday:'long'})}</h1><div class="row"><button aria-label="Previous day" onclick="pick(shift(day,-1))">‹</button><small>${d.closed?'✓ Day reviewed':'Begin with intention.'}</small><button aria-label="Next day" onclick="pick(shift(day,1))">›</button></div></div>`+
+(day===now()?'':'<button onclick="pick(now())">Return to today</button>')+'<div class="cap">My practice</div>'+sub.map((s,i)=>`<button class="tile" onclick="go(${i+1})"><span class="badge">${icon(i)}</span><span>${titles[i+1]}<small>${s}</small></span><b>›</b></button>`).join('')+
+`<button class="primary" onclick="go(6)">${d.closed?'View evening review':'Review my day'} →</button><details><summary>Storage & backups</summary><p>Saved only in this browser or installed app. Clearing site data can erase your history. Keep a private copy in Files.</p><button class="soft" onclick="backup()">Export backup</button> <button onclick="$('#file').click()">Restore</button><input style="display:none" type="file" id="file" accept=".json" onchange="restore(this.files[0])"></details>`
+if(page===1)h+='<div class="cap">Five prayers</div>'+checks(prayers.slice(0,5))+'<div class="cap">Daily worship</div>'+checks(prayers.slice(5),5)
+if(page===2)h+=note('plan','Morning plan','What matters most today?')+note('notes','Workspace','Ideas, research, links and notes as I work…')+`<div class="row"><button class="primary" onclick="go(6)">Review my day</button><label class="finish"><input aria-label="Daily plan complete" type="checkbox" ${d.planDone?'checked':''} onchange="complete(this.checked)"></label></div><small style="text-align:right">${d.planDone?'✓ Plan completed':'Tick when your plan is complete'}</small>`
+if(page===3)h+='<p>Goals stay visible across days. Set a deadline or leave it open.</p>'+goalPanel()+note('growth','Progress journal · '+fmt(day),'What did I deliver or learn? What feedback did I receive?')
+if(page===4)h+='<p>These plans stay with you across all dates.</p>'+['First month','This year','After 2027','Faith & character','Health & nature','Family'].map((s,i)=>note('v'+i,s,['How will I earn trust during probation?','Projects, skills, feedback and salary goals…','Where do I want my career to take me?','How can I grow closer to Allah and respond with patience?','Strength, recovery and places to explore…','How will I make time for the people I love?'][i],true)).join('')
+if(page===5)h+=calendar()
+if(page===6)h+=`<section><b>Faith · ${n} / 9</b><p>${prayers.filter((_,i)=>!d.checks[i]).join(' · ')||'All checked'}</p><button class="soft" onclick="go(1)">Review faith</button></section><section><b>Daily plan · ${d.planDone?'✓ Completed':'Not marked complete'}</b><p style="white-space:pre-wrap">${esc(d.plan||'')}</p><button class="soft" onclick="go(2)">Review plan</button></section>`+note('reflection','Evening reflection','What did I do today?')+`<div class="cap">Tomorrow’s plan · ${fmt(shift(day,1))}</div><small>Also saved as tomorrow’s morning plan.</small><textarea aria-label="Tomorrow’s plan" placeholder="What will I do tomorrow?" oninput="tomorrow(this.value)">${esc(db.days[shift(day,1)]?.plan)}</textarea><button class="primary" ${day>now()?'disabled':''} onclick="change(d=>d.closed=!d.closed,false);go(0)">${d.closed?'Reopen day':'Finish review'}</button><p>Finishing keeps unchecked items as they are.</p>`
+main.innerHTML=h
+}
+function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='2027-'+now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+async function restore(file){if(!file)return;try{let x=JSON.parse(await file.text()),valid=a=>Array.isArray(a)&&a.every(t=>typeof t.text==='string'&&typeof t.done==='boolean'&&(!t.due||iso(date(t.due))===t.due)),obj=o=>o&&typeof o==='object'&&!Array.isArray(o)
+if(x.v!==1||!obj(x.days)||!obj(x.vision)||!valid(x.goals)||!Object.entries(x.days).every(([s,d])=>/^\d{4}-\d\d-\d\d$/.test(s)&&obj(d.checks)&&valid(d.tasks)))throw Error()
+if(confirm('Replace all current entries with this backup? Export first to keep a copy.')){localStorage.setItem(key,JSON.stringify(x));location.reload()}}catch{alert('Could not restore. Check the backup file and available storage.')}}
+function rollover(){let today=now();if(last!==today){if(page===3){$('#goalCards').innerHTML=goalCards();last=today;return}if(day===last&&!document.querySelector('form')&&!$('textarea:focus'))pick(today);else $('#warn').textContent='A new day has started. Check the selected date.';last=today}}
+window.addEventListener('pageshow',rollover);document.addEventListener('visibilitychange',rollover);setInterval(rollover,60000);render()
+</script></body></html>
